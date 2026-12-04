@@ -64,6 +64,19 @@ function profile_config() {
     esac
 }
 
+# Return space-separated step-cli arguments for a new key. Every argument is
+# constructed from a supported key_type so callers can split the result safely.
+function profile_key_options() {
+    local profile="$1" key_type
+    key_type="$(profile_config "${profile}" key_type)"
+    case "${key_type}" in
+        EC|OKP|RSA) printf '%s\n' "--kty=${key_type}" ;;
+        EC-P384|EC-P521) printf '%s\n' "--kty=EC --curve=P-${key_type#EC-P}" ;;
+        RSA-3072|RSA-4096) printf '%s\n' "--kty=RSA --size=${key_type#RSA-}" ;;
+        *) bashio::log.fatal "Invalid ${profile} key_type"; return 1 ;;
+    esac
+}
+
 # Return the configured SSL file path for a profile and field.
 # The configured filename must be a basename with no path separators.
 # Arguments:

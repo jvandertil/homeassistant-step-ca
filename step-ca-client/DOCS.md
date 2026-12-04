@@ -36,7 +36,7 @@ subjects:
   - mqtt.local
 keyfile: privkey.pem
 certfile: fullchain.pem
-key_type: RSA
+key_type: EC-P384
 renewal_method: renew
 renewal_threshold: 66%
 retry_backoff_seconds: 60
@@ -64,7 +64,7 @@ client_certificate:
   cafile: client-ca.pem
   keyfile: client-privkey.pem
   certfile: client-fullchain.pem
-  key_type: RSA
+  key_type: EC-P384
   renewal_method: renew
   renewal_threshold: 66%
   restart_ha: false
@@ -282,8 +282,40 @@ dealing with an unknown issue.
 
 ### Option: `key_type`
 
-The key-pair type to generate for the certificate.
-Corresponding [step cli documentation][docs-step-ca-certificate-kty] for `--kty`
+Selects the private key generated during token-based issuance and rekeying.
+Set `key_type` for the server certificate and `client_certificate.key_type`
+for the optional client certificate.
+
+| Value | Private key |
+| --- | --- |
+| `EC` | step-cli's EC default (currently ECDSA P-256) |
+| `EC-P384` | ECDSA P-384 |
+| `EC-P521` | ECDSA P-521 |
+| `OKP` | step-cli's OKP default (currently Ed25519) |
+| `RSA` | step-cli's RSA default (currently 2048 bits) |
+| `RSA-3072` | 3072-bit RSA |
+| `RSA-4096` | 4096-bit RSA |
+
+New configurations default to `EC-P384` for both profiles.
+Choose `EC` or `RSA` to follow the bundled step-cli's default curve or key
+size whenever the app generates a key. An app upgrade that changes those CLI
+defaults can affect the next issuance or rekey. Choose an explicit curve or
+size to pin it across upgrades. Normal renewal retains the existing key.
+See the [step-cli documentation][docs-step-ca-certificate-kty].
+
+Restart the app after editing `key_type`. To switch an existing certificate to
+the selected key type, use `renewal_method: rekey` for the next due update.
+After that update succeeds, you can switch back to `renew` to retain the new key.
+
+The [NSA post-quantum transition advisory][nsa-pqc-advisory] recommends
+P-384 for classical ECDSA in National Security Systems and flags P-256 and
+Ed25519 for review. The listed app choices all use classical cryptography.
+**We discourage using `OKP` and `EC` with their current defaults.**
+
+The post-quantum signature options `ML-DSA-44`, `ML-DSA-65`, and
+`ML-DSA-87` are not yet available, but support is pending updates of the underlying
+app base images (Alpine 3.25). Note that the Step CA PKI also requires support for
+the ML-DSA family, which is not widespread currently.
 
 As of Tasmota v12.4.0, MQTT over TLS will only work with RSA keys, so keep this
 as RSA if you plan to use the generated certificate with the MQTT server.
@@ -336,6 +368,7 @@ See [LICENSE.md](../LICENSE.md).
 [contributors]: https://github.com/jvandertil/homeassistant-step-ca/graphs/contributors
 [docs-step-ca-certificate-kty]: https://smallstep.com/docs/step-cli/reference/ca/certificate#:~:text=token%20generating%20key.-,%2D%2Dkty%3D,-kty
 [maintainer]: https://github.com/jvandertil
+[nsa-pqc-advisory]: https://media.defense.gov/2026/Dec/01/2004039413/-1/-1/0/CSA_Immediate_Actions_Push_Toward_PQC.PDF
 [pki-guide]: https://smallstep.com/docs/step-ca/getting-started
 [pki-guide-yubikey]: https://smallstep.com/blog/build-a-tiny-ca-with-raspberry-pi-yubikey/
 [releases]: https://github.com/jvandertil/homeassistant-step-ca/releases

@@ -88,9 +88,10 @@ configuration:
   key_type:
     name: Key type used for the certificate
     description: >-
-      EC is the recommended modern default (ECDSA P-256). OKP uses Ed25519 and
-      is a modern alternative. RSA is a legacy option with the broadest
-      compatibility for older clients.
+      Choose the key for issuance and rekeying. The default is EC-P384.
+      EC, OKP, and RSA follow step-cli defaults (currently P-256, Ed25519,
+      and 2048 bits).
+      Post-quantum choices are pending.
   client_certificate:
     name: Optional client certificate
     description: >-
@@ -120,9 +121,10 @@ configuration:
       key_type:
         name: Client key type
         description: >-
-          EC is the recommended modern default (ECDSA P-256). OKP uses Ed25519
-          and is a modern alternative. RSA is a legacy option with the broadest
-          compatibility for older clients.
+          Choose the key for client certificate issuance and rekeying.
+          The default is EC-P384. EC, OKP, and RSA follow step-cli defaults
+          (currently P-256, Ed25519, and 2048 bits). Post-quantum choices are
+          pending.
       renewal_method:
         name: Client renewal method
       renewal_threshold:

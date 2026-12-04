@@ -273,7 +273,7 @@ write_client_options() {
         '    "cafile": "client-ca.pem",' \
         '    "keyfile": "client-privkey.pem",' \
         '    "certfile": "client-fullchain.pem",' \
-        '    "key_type": "RSA",' \
+        '    "key_type": "EC-P384",' \
         '    "renewal_method": "renew",' \
         '    "renewal_threshold": "66%",' \
         '    "restart_ha": false,' \

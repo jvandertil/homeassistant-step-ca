@@ -32,7 +32,7 @@ options:
   restart_addons:
     - core_mosquitto
   log_level: info
-  key_type: EC
+  key_type: EC-P384
   mqtt:
     enabled: false
     instance_id: ""
@@ -54,7 +54,7 @@ options:
     cafile: client-ca.pem
     keyfile: client-privkey.pem
     certfile: client-fullchain.pem
-    key_type: EC
+    key_type: EC-P384
     renewal_method: renew
     renewal_threshold: 66%
     restart_ha: false
@@ -76,7 +76,7 @@ schema:
   restart_addons:
     - str
   log_level: list(trace|debug|info|notice|warning|error|fatal)
-  key_type: list(EC|OKP|RSA)
+  key_type: list(EC|OKP|RSA|EC-P384|EC-P521|RSA-3072|RSA-4096)
   mqtt:
     enabled: bool
     instance_id: str
@@ -99,7 +99,7 @@ schema:
     cafile: str
     keyfile: str
     certfile: str
-    key_type: list(EC|OKP|RSA)
+    key_type: list(EC|OKP|RSA|EC-P384|EC-P521|RSA-3072|RSA-4096)
     renewal_method: list(renew|rekey)
     renewal_threshold: str
     restart_ha: bool

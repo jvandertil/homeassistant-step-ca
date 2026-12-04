@@ -17,7 +17,8 @@ PROFILE="${1:-server}"
 validate_profile "${PROFILE}"
 bashio::log.warning "Previous ${PROFILE} certificate not valid for renewal, forcing creation using token"
 
-KEYTYPE="$(profile_config "${PROFILE}" key_type)"
+KEY_OPTIONS="$(profile_key_options "${PROFILE}")"
+read -r -a KEY_ARGS <<< "${KEY_OPTIONS}"
 TOKEN="$(profile_config "${PROFILE}" token)"
 MAINSUBJECT="$(profile_subject "${PROFILE}")"
 CERTFILE="$(profile_ssl_file_path "${PROFILE}" certfile)"
@@ -31,7 +32,7 @@ rm -f -- "${PENDING_CERT}" "${PENDING_KEY}"
 
 # Do not enable shell tracing here: it would disclose the one-time token in
 # Home Assistant's add-on logs.
-STEPPATH="${STEPPATH}" step ca certificate -f "--kty=${KEYTYPE}" "--token=${TOKEN}" \
+STEPPATH="${STEPPATH}" step ca certificate -f "${KEY_ARGS[@]}" "--token=${TOKEN}" \
     "${MAINSUBJECT}" "${PENDING_CERT}" "${PENDING_KEY}" >/dev/null
 chmod 0600 "${PENDING_KEY}"
 certificate_pair_acceptable "${PENDING_CERT}" "${PENDING_KEY}" "${STEPPATH}"

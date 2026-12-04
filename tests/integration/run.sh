@@ -119,6 +119,8 @@ test_client_certificate_issuance_and_renewal() {
     fi
     verify_certificate "${client_name}" /ssl/fullchain.pem /ssl/ca.pem
     verify_certificate "${client_name}" /ssl/client-fullchain.pem /ssl/client-ca.pem
+    "${container_engine}" exec "${client_name}" step certificate inspect /ssl/client-fullchain.pem |
+        grep -F 'Curve: P-384' >/dev/null
     "${container_engine}" exec "${client_name}" sh -c \
         "step certificate inspect /ssl/fullchain.pem --format json | jq -e --arg subject '${client_server_subject}' '.names | index(\$subject)' >/dev/null"
     "${container_engine}" exec "${client_name}" test -s /ssl/client-privkey.pem

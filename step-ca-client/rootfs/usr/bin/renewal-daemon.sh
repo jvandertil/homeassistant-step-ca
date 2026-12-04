@@ -13,7 +13,6 @@ CERTFILE="$(profile_ssl_file_path "${PROFILE}" certfile)"
 KEYFILE="$(profile_ssl_file_path "${PROFILE}" keyfile)"
 METHOD="$(profile_config "${PROFILE}" renewal_method)"
 THRESHOLD="$(profile_config "${PROFILE}" renewal_threshold)"
-KEY_TYPE="$(profile_config "${PROFILE}" key_type)"
 STEPPATH="$(profile_step_path "${PROFILE}")"
 RECOVERY_DIR="$(profile_recovery_dir "${PROFILE}")"
 PENDING_CERT="${RECOVERY_DIR}/pending-certificate.pem"
@@ -28,10 +27,8 @@ case "${METHOD}" in
     *) bashio::log.fatal "Invalid ${PROFILE} renewal_method"; exit 1 ;;
 esac
 if [[ "${METHOD}" == rekey ]]; then
-    case "${KEY_TYPE}" in
-        EC|OKP|RSA) ;;
-        *) bashio::log.fatal "Invalid ${PROFILE} key_type"; exit 1 ;;
-    esac
+    KEY_OPTIONS="$(profile_key_options "${PROFILE}")"
+    read -r -a KEY_ARGS <<< "${KEY_OPTIONS}"
 fi
 valid_threshold=false
 if [[ ${#THRESHOLD} -le 64 ]]; then
@@ -110,7 +107,7 @@ while true; do
         STEPPATH="${STEPPATH}" step ca renew -f "--out=${PENDING_CERT}" \
             "${CERTFILE}" "${KEYFILE}" >/dev/null || result=$?
     else
-        STEPPATH="${STEPPATH}" step ca rekey -f "--kty=${KEY_TYPE}" \
+        STEPPATH="${STEPPATH}" step ca rekey -f "${KEY_ARGS[@]}" \
             "--out-cert=${PENDING_CERT}" "--out-key=${PENDING_KEY}" \
             "${CERTFILE}" "${KEYFILE}" >/dev/null || result=$?
     fi

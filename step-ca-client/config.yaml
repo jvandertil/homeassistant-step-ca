@@ -24,7 +24,7 @@ options:
   cafile: ca.pem
   keyfile: privkey.pem
   certfile: fullchain.pem
-  renewal_method: renew
+  renewal_method: rekey
   renewal_threshold: 66%
   retry_backoff_seconds: 60
   renewal_check_interval_seconds: 900
@@ -55,7 +55,7 @@ options:
     keyfile: client-privkey.pem
     certfile: client-fullchain.pem
     key_type: EC-P384
-    renewal_method: renew
+    renewal_method: rekey
     renewal_threshold: 66%
     restart_ha: false
     restart_addons: []

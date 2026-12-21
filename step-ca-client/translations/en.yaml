@@ -91,7 +91,7 @@ configuration:
       Choose the key for issuance and rekeying. The default is EC-P384.
       EC, OKP, and RSA follow step-cli defaults (currently P-256, Ed25519,
       and 2048 bits).
-      Post-quantum choices are pending.
+      ML-DSA requires support in your certificate authority and TLS software.
   client_certificate:
     name: Optional client certificate
     description: >-
@@ -123,8 +123,8 @@ configuration:
         description: >-
           Choose the key for client certificate issuance and rekeying.
           The default is EC-P384. EC, OKP, and RSA follow step-cli defaults
-          (currently P-256, Ed25519, and 2048 bits). Post-quantum choices are
-          pending.
+          (currently P-256, Ed25519, and 2048 bits). ML-DSA requires support in
+          your certificate authority and TLS software.
       renewal_method:
         name: Client renewal method
       renewal_threshold:

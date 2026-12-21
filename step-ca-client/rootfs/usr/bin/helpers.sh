@@ -70,7 +70,7 @@ function profile_key_options() {
     local profile="$1" key_type
     key_type="$(profile_config "${profile}" key_type)"
     case "${key_type}" in
-        EC|OKP|RSA) printf '%s\n' "--kty=${key_type}" ;;
+        EC|OKP|RSA|ML-DSA-44|ML-DSA-65|ML-DSA-87) printf '%s\n' "--kty=${key_type}" ;;
         EC-P384|EC-P521) printf '%s\n' "--kty=EC --curve=P-${key_type#EC-P}" ;;
         RSA-3072|RSA-4096) printf '%s\n' "--kty=RSA --size=${key_type#RSA-}" ;;
         *) bashio::log.fatal "Invalid ${profile} key_type"; return 1 ;;

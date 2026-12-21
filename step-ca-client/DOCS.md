@@ -295,6 +295,9 @@ for the optional client certificate.
 | `RSA` | step-cli's RSA default (currently 2048 bits) |
 | `RSA-3072` | 3072-bit RSA |
 | `RSA-4096` | 4096-bit RSA |
+| `ML-DSA-44` | ML-DSA-44 post-quantum signature key |
+| `ML-DSA-65` | ML-DSA-65 post-quantum signature key |
+| `ML-DSA-87` | ML-DSA-87 post-quantum signature key |
 
 New configurations default to `EC-P384` for both profiles.
 Choose `EC` or `RSA` to follow the bundled step-cli's default curve or key
@@ -309,13 +312,13 @@ After that update succeeds, you can switch back to `renew` to retain the new key
 
 The [NSA post-quantum transition advisory][nsa-pqc-advisory] recommends
 P-384 for classical ECDSA in National Security Systems and flags P-256 and
-Ed25519 for review. The listed app choices all use classical cryptography.
+Ed25519 for review.
 **We discourage using `OKP` and `EC` with their current defaults.**
 
-The post-quantum signature options `ML-DSA-44`, `ML-DSA-65`, and
-`ML-DSA-87` are not yet available, but support is pending updates of the underlying
-app base images (Alpine 3.25). Note that the Step CA PKI also requires support for
-the ML-DSA family, which is not widespread currently.
+ML-DSA requires a CA that supports issuing and renewing certificates with
+ML-DSA public keys. Step CA added this support in 0.31.0 when built with
+Go 1.27 or newer. The TLS software that presents or verifies the certificate
+must also support ML-DSA.
 
 As of Tasmota v12.4.0, MQTT over TLS will only work with RSA keys, so keep this
 as RSA if you plan to use the generated certificate with the MQTT server.

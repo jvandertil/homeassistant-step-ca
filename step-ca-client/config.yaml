@@ -1,6 +1,6 @@
 ---
 name: step-ca-client
-version: 1.0.0
+version: 1.1.0
 slug: step-ca-client
 description: SSL/TLS certificates from your own PKI
 url: https://github.com/jvandertil/homeassistant-step-ca

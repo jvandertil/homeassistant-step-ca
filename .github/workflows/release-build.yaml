@@ -41,7 +41,8 @@ jobs:
         env:
           REQUESTED_VERSION: ${{ inputs.version || github.ref_name }}
         run: |
-          config_version="$(sed -n 's/^version: *//p' step-ca-client/config.yaml | head -n 1)"
+          config_version="$(sed -nE "s/^version:[[:space:]]*(['\"]?)([^'\"[:space:]]+)\\1[[:space:]]*$/\\2/p" \
+            step-ca-client/config.yaml)"
           if [ -z "$config_version" ] || [ "$config_version" != "$REQUESTED_VERSION" ]; then
             echo "The tag/manual version must exactly match step-ca-client/config.yaml." >&2
             echo "config.yaml: ${config_version:-missing}; requested: $REQUESTED_VERSION" >&2

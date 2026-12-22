@@ -19,6 +19,7 @@ env:
   ARCHITECTURES: '["amd64", "aarch64"]'
   # Builder actions add the GHCR registry and repository owner themselves.
   IMAGE_NAME: ha-step-ca-client
+  CACHE_TAG: build-cache
 
 permissions:
   contents: read
@@ -81,7 +82,10 @@ jobs:
           container-registry-password: ${{ secrets.GITHUB_TOKEN }}
           context: step-ca-client
           image: ${{ matrix.image }}
-          image-tags: ${{ needs.init.outputs.version }}
+          cache-image-tag: ${{ env.CACHE_TAG }}
+          image-tags: |
+            ${{ needs.init.outputs.version }}
+            ${{ env.CACHE_TAG }}
           push: "true"
           version: ${{ needs.init.outputs.version }}
 

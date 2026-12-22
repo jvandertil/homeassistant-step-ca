@@ -5,6 +5,10 @@ Container Registry (GHCR). The Home Assistant Supervisor reads `image` and
 `version` from `step-ca-client/config.yaml` and pulls the image with that exact
 version tag.
 
+Each architecture also publishes a rolling `build-cache` tag. The builder
+verifies its signature before importing the cache. A missing cache on the
+first build is harmless. The combined manifest only gets the version tag.
+
 ## Branches
 
 - `main` is the stable channel. Users add

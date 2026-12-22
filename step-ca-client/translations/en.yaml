@@ -66,10 +66,15 @@ configuration:
       password:
         name: Broker password
       tls:
-        name: Verify broker TLS
+        name: Use TLS for MQTT
+        description: >-
+          Encrypt the connection and verify the broker certificate.
+          Turning this off sends MQTT traffic and credentials in plaintext.
       ca_file:
         name: Broker CA filename
-        description: Optional PEM filename relative to /ssl.
+        description: >-
+          Optional PEM filename under /ssl containing the CA certificates trusted for the broker.
+          Leave empty to use the system trust store.
       client_cert_file:
         name: Broker client certificate filename
         description: Optional mTLS PEM filename relative to /ssl.

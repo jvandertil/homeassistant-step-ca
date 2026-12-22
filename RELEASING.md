@@ -33,7 +33,7 @@ the same `step-ca-client` slug.
    pushes `amd64` and `aarch64` images, and publishes the GHCR multi-architecture
    manifest `ghcr.io/jvandertil/ha-step-ca-client:0.1.0-beta.1`.
 1. Create a GitHub **pre-release** for that existing tag. Its notes are the
-   user-facing changelog; it does not build the image.
+   published on GitHub alongside the app's `step-ca-client/CHANGELOG.md`.
 
 Never move or reuse a version tag. A Home Assistant installation may already
 be using the image it identifies.
@@ -45,6 +45,7 @@ pulls it without GitHub credentials, so it cannot install a private GHCR image.
 ## Stable release
 
 1. Merge the tested release candidate into `main`.
+1. Document changes and upgrade steps in `step-ca-client/CHANGELOG.md`.
 1. Change `version` to the final unique version (for example `0.1.0`) and set
    `stage: stable`; commit and push that change to `main`.
 1. Tag and push that exact `main` commit, wait for the publish workflow, then

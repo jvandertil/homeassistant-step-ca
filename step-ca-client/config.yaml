@@ -1,6 +1,6 @@
 ---
 name: Step CA client
-version: "1.1.0"
+version: "2.0.0"
 slug: step-ca-client
 description: SSL/TLS certificates from your own PKI
 stage: stable
@@ -10,6 +10,9 @@ arch:
 
 url: https://github.com/jvandertil/homeassistant-step-ca
 image: ghcr.io/jvandertil/ha-step-ca-client
+
+breaking_versions:
+  - 2.0.0
 
 # Container has own init
 init: false

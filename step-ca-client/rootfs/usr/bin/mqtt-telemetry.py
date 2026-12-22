@@ -41,6 +41,31 @@ def ssl_file(name):
     return "/ssl/" + name
 
 
+class BrokerError(OSError):
+    """Only use locally defined messages safe for the app log."""
+
+
+def check_connack(raw):
+    answer = b""
+    while len(answer) < 4:
+        chunk = raw.recv(4 - len(answer))
+        if not chunk:
+            raise BrokerError("connection closed before complete CONNACK, check TLS and port")
+        answer += chunk
+    if answer[:3] != b"\x20\x02\x00":
+        raise BrokerError("invalid MQTT CONNACK, check listener protocol")
+    code = answer[3]
+    if code:
+        reason = {
+            1: "unsupported MQTT protocol version",
+            2: "client identifier rejected",
+            3: "server unavailable",
+            4: "bad username or password",
+            5: "not authorized",
+        }.get(code, "unknown return code")
+        raise BrokerError(f"CONNACK {code}: {reason}")
+
+
 def connect(config):
     host = config.get("host", "")
     port = config.get("port", 1883)
@@ -77,11 +102,12 @@ def connect(config):
         body += field(username)
     if password:
         body += field(password)
-    raw.sendall(packet(0x10, body))
-    answer = raw.recv(4)
-    if len(answer) != 4 or answer[:3] != b"\x20\x02\x00" or answer[3] != 0:
+    try:
+        raw.sendall(packet(0x10, body))
+        check_connack(raw)
+    except OSError:
         raw.close()
-        raise OSError("MQTT broker rejected the connection")
+        raise
     return raw
 
 
@@ -135,23 +161,23 @@ def profile_values(profile, options):
 
 
 def desired_entities(instance, options):
-    device = {"identifiers": [f"step_ca_{instance}"], "name": f"step-ca certificates ({instance})",
-              "manufacturer": "Smallstep"}
     prefix = f"step_ca/{instance}"
     entities = {}
     profiles = ["server"]
     if options.get("client_certificate", {}).get("enabled", False):
         profiles.append("client")
     for profile in profiles:
+        node = f"step_ca_{instance}_{profile}"
+        device = {"identifiers": [node], "name": f"Step CA {profile.title()} Certificate ({instance})",
+                  "manufacturer": "Smallstep"}
         for suffix, component, label in (
             ("expiration", "sensor", "Expiration"),
             ("due", "binary_sensor", "Renewal due"),
             ("failure", "binary_sensor", "Renewal failure"),
             ("last_renewal", "sensor", "Last successful renewal"),
         ):
-            unique = f"step_ca_{instance}_{profile}_{suffix}"
-            topic = f"homeassistant/{component}/{unique}/config"
-            payload = {"name": f"{profile.title()} {label}", "unique_id": unique,
+            topic = f"homeassistant/{component}/{node}/{suffix}/config"
+            payload = {"name": label, "unique_id": f"{node}_{suffix}",
                        "state_topic": f"{prefix}/{profile}/{suffix}", "device": device,
                        "expire_after": 900}
             if component == "binary_sensor":
@@ -180,7 +206,11 @@ def cycle(options):
     connection = connect(config)
     try:
         for topic in previous:
-            if topic not in entities and re.fullmatch(r"homeassistant/(sensor|binary_sensor)/step_ca_[A-Za-z0-9_-]+/config", topic):
+            # Clear both the flat 1.x topics and profile-specific 2.x topics.
+            if isinstance(topic, str) and topic not in entities and re.fullmatch(
+                r"homeassistant/(sensor|binary_sensor)/step_ca_[A-Za-z0-9_-]+"
+                r"_(server|client)[_/](expiration|due|failure|last_renewal)/config", topic
+            ):
                 publish(connection, topic, "", True)
         for topic, payload in entities.items():
             publish(connection, topic, json.dumps(payload, separators=(",", ":")), True)
@@ -205,7 +235,14 @@ def main():
             active = cycle(options)
         except (OSError, ValueError, TypeError, KeyError) as error:
             # Connection and TLS exceptions can include hostnames; never print options.
-            print(f"MQTT telemetry publish failed ({type(error).__name__})", file=sys.stderr, flush=True)
+            detail = type(error).__name__
+            if isinstance(error, BrokerError):
+                detail = str(error)
+            elif isinstance(error, ssl.SSLCertVerificationError):
+                detail += f", verify code {error.verify_code}, check broker CA and hostname"
+            elif isinstance(error, OSError) and error.errno is not None:
+                detail += f", errno {error.errno}"
+            print(f"MQTT telemetry publish failed ({detail})", file=sys.stderr, flush=True)
             active = bool(read_json(OPTIONS, {}).get("mqtt", {}).get("enabled", False))
         time.sleep(300 if active or read_json(TRACK, []) else 3600)
 

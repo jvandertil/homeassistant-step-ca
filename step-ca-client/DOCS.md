@@ -219,20 +219,58 @@ Optional MQTT Discovery telemetry. Supply a broker and configure Home
 Assistant's MQTT integration separately. Set `enabled: true`, a unique
 `instance_id` for each installation sharing a broker, and `host` and `port`.
 The ID may contain letters, digits, underscores, and hyphens. Username and
-password are optional. Set `tls: true` to verify the broker with system trust,
-or set `ca_file` to a PEM CA filename under `/ssl`. For broker mTLS, set both
+password are optional. Enable **Use TLS for MQTT** (`tls: true`) to encrypt
+traffic and verify the broker certificate. With TLS disabled, credentials
+and messages travel in plaintext. Use a `host` that matches the broker
+certificate and the port for its TLS listener. Leave `ca_file` empty to use
+the system trust store. If the broker certificate chains to a root in
+`/ssl/ca.pem`, set `ca_file: ca.pem`. For broker mTLS, set both
 `client_cert_file` and `client_key_file` to PEM filenames under `/ssl`;
 these may be the managed client profile files. TLS paths must be single
 filenames. TLS files require `tls: true`.
 
-Discovery creates one device with server certificate expiration, renewal due,
-renewal failure, and last successful renewal entities. The client profile adds
-the same entities when enabled. Renewal failure turns on after a failed due
-renewal or rekey attempt and clears after success. Status is published every
-five minutes and expires after 15 minutes without updates. The last successful
-renewal has no value until the first successful renewal. MQTT does not change
-certificate operation. When MQTT is disabled, the app attempts to remove its
-retained discovery topics using the current broker settings.
+Discovery creates **Step CA Server Certificate (instance)**. Enabling the
+client profile adds **Step CA Client Certificate (instance)** as a separate
+device. Each device has the four entities below.
+
+For example, with `instance_id: house`, the server expiration sensor uses
+`homeassistant/sensor/step_ca_house_server/expiration/config` for discovery
+and `step_ca/house/server/expiration` for state. Replace `server` with
+`client` for the client certificate. The other state topic suffixes are
+`due`, `failure`, and `last_renewal`.
+
+When upgrading from 1.x, review device-based automations and dashboard
+references after discovery. See the [2.0.0 upgrade notes](CHANGELOG.md).
+
+| Entity | Home Assistant state | Meaning |
+| --- | --- | --- |
+| Expiration | Date and time | When the installed certificate expires. |
+| Renewal due | Off | The last check found renewal unnecessary, or the app just installed a renewed certificate. |
+| Renewal due | On | The certificate reached the configured renewal threshold. The app attempts renewal automatically. |
+| Renewal failure | OK | The daemon started with no failure recorded, or a renewed certificate was installed successfully. |
+| Renewal failure | Problem | Renewal, rekeying, validation of the new certificate and key, or installation failed. |
+| Last successful renewal | Date and time | When the app last installed a renewed certificate. Empty until the first successful renewal and preserved across restarts. |
+
+**Renewal due** and **Renewal failure** answer different questions. If the
+app cannot check whether renewal is due, it publishes `unknown` for `due`
+and retries after `retry_backoff_seconds`. The failure sensor keeps its
+previous value, so it can still show **OK**. The app also publishes
+`unknown` before the first check. Discovery only maps `on` and `off` for
+this binary sensor, so check the app logs if the displayed state seems stale.
+
+If **Renewal failure** shows **Problem**, check the app logs for the affected
+profile. The daemon retries failed renewal, rekeying, or validation after
+`retry_backoff_seconds`. An installation failure triggers a restart for
+recovery. A successful installation or daemon restart clears the failure flag.
+Failure to restart a service after installation is logged separately and does
+not set this flag.
+
+The app publishes available states at startup and every five minutes.
+Discovery messages are retained, but state messages are not. A new subscriber
+may wait up to five minutes for an update. Home Assistant marks an entity
+unavailable after 15 minutes without updates. Brief failures between updates
+may appear only in the logs. When MQTT is disabled, the app attempts to remove
+its retained discovery topics using the current broker settings.
 
 Example expiration alert (replace the entity ID with the discovered one):
 
